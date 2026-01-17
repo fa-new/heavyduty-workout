@@ -2,25 +2,19 @@
 
 import * as React from "react"
 import {
-  IconCamera,
-  IconChartBar,
+  IconBarbell,
+  IconCalendarEvent,
+  IconClipboardList,
   IconDashboard,
   IconDatabase,
-  IconMessageCircle,
-  IconFileAi,
-  IconFileDescription,
   IconFileWord,
-  IconFolder,
   IconHelp,
-  IconInnerShadowTop,
-  IconListDetails,
+  IconHistory,
   IconReport,
   IconSearch,
   IconSettings,
-  IconUsers,
-  IconSparkles,
-  IconBrandOpenai,
   IconShieldCheck,
+  IconUsers,
 } from "@tabler/icons-react"
 
 import { NavDocuments } from "@/app/dashboard/nav-documents"
@@ -49,14 +43,24 @@ const data = {
   // Main navigation items (visible to all users)
   navMain: [
     {
-      title: "Dashboard",
-      url: "/dashboard",
-      icon: IconDashboard,
+      title: "Today",
+      url: "/dashboard/today",
+      icon: IconCalendarEvent,
     },
     {
-      title: "Payment gated",
-      url: "/dashboard/payment-gated",
-      icon: IconSparkles,
+      title: "Exercises",
+      url: "/dashboard/exercises",
+      icon: IconBarbell,
+    },
+    {
+      title: "Templates",
+      url: "/dashboard/templates",
+      icon: IconClipboardList,
+    },
+    {
+      title: "History",
+      url: "/dashboard/history",
+      icon: IconHistory,
     },
   ],
   // Admin-only navigation items
@@ -74,8 +78,8 @@ const data = {
   ],
   navSecondary: [
     {
-      title: "Settings",
-      url: "#",
+      title: "Schedule",
+      url: "/dashboard/settings/schedule",
       icon: IconSettings,
     },
     {
