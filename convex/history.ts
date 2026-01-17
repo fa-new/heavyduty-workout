@@ -187,3 +187,102 @@ export const getCompletedSession = query({
     };
   },
 });
+
+/**
+ * Get the most recent completed data for a specific exercise.
+ * Used to show "last time" context during active workouts.
+ * Excludes any active (non-completed) sessions.
+ */
+export const getLastExerciseData = query({
+  args: {
+    exerciseId: v.id("exercises"),
+    excludeSessionId: v.optional(v.id("workoutLogs")),
+  },
+  returns: v.union(
+    v.object({
+      completedAt: v.number(),
+      dateKey: v.string(),
+      exerciseNotes: v.optional(v.string()),
+      sets: v.array(
+        v.object({
+          setType: v.union(
+            v.literal("warmup"),
+            v.literal("working"),
+            v.literal("backoff")
+          ),
+          weight: v.number(),
+          reps: v.number(),
+          tul: v.optional(v.number()),
+        })
+      ),
+    }),
+    v.null()
+  ),
+  handler: async (ctx, args) => {
+    const user = await getCurrentUserOrThrow(ctx);
+
+    // Get all sets for this exercise, sorted by creation time (newest first)
+    const allSets = await ctx.db
+      .query("setLogs")
+      .withIndex("byExercise", (q) => q.eq("exerciseId", args.exerciseId))
+      .collect();
+
+    // Filter to only sets from completed workouts owned by user
+    const validSets: Array<{
+      set: typeof allSets[0];
+      session: { completedAt: number; dateKey: string; _id: Id<"workoutLogs"> };
+    }> = [];
+
+    for (const set of allSets) {
+      if (set.userId !== user._id) continue;
+      if (args.excludeSessionId && set.workoutLogId === args.excludeSessionId) continue;
+
+      const session = await ctx.db.get(set.workoutLogId);
+      if (!session || session.status !== "completed" || !session.completedAt) continue;
+
+      validSets.push({
+        set,
+        session: {
+          completedAt: session.completedAt,
+          dateKey: session.dateKey,
+          _id: session._id,
+        },
+      });
+    }
+
+    if (validSets.length === 0) {
+      return null;
+    }
+
+    // Find the most recent session
+    validSets.sort((a, b) => b.session.completedAt - a.session.completedAt);
+    const mostRecentSessionId = validSets[0].session._id;
+    const mostRecentSession = validSets[0].session;
+
+    // Get all sets from that session for this exercise
+    const setsFromSession = validSets
+      .filter((v) => v.session._id === mostRecentSessionId)
+      .map((v) => v.set)
+      .sort((a, b) => a.setIndex - b.setIndex);
+
+    // Get exercise notes from that session
+    const exerciseNote = await ctx.db
+      .query("exerciseSessionNotes")
+      .withIndex("byWorkoutExercise", (q) =>
+        q.eq("workoutLogId", mostRecentSessionId).eq("exerciseId", args.exerciseId)
+      )
+      .unique();
+
+    return {
+      completedAt: mostRecentSession.completedAt,
+      dateKey: mostRecentSession.dateKey,
+      exerciseNotes: exerciseNote?.notes,
+      sets: setsFromSession.map((s) => ({
+        setType: s.setType,
+        weight: s.weight,
+        reps: s.reps,
+        tul: s.tul,
+      })),
+    };
+  },
+});

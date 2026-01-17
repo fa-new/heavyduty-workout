@@ -33,6 +33,7 @@ import {
   IconNotes,
   IconPlayerPlay,
   IconPlayerStop,
+  IconHistory,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 
@@ -377,8 +378,13 @@ function ExerciseCard({
   const [isLogging, setIsLogging] = useState(false);
   const [showExerciseNotes, setShowExerciseNotes] = useState(false);
   const [exerciseNotesInput, setExerciseNotesInput] = useState("");
+  const [showLastTime, setShowLastTime] = useState(false);
 
   const updateExerciseNotes = useMutation(api.workoutSessions.updateExerciseNotes);
+  const lastTimeData = useQuery(api.history.getLastExerciseData, {
+    exerciseId: exercise.exerciseId,
+    excludeSessionId: sessionId,
+  });
 
   const isTimerRunning = timerState.exerciseId === exercise.exerciseId && timerState.startTime !== null;
   const timerSeconds = isTimerRunning ? timerState.elapsedSeconds : 0;
@@ -534,6 +540,57 @@ function ExerciseCard({
                     </Button>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {/* Last Time Section */}
+            {lastTimeData && (
+              <div className="mt-3">
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
+                  onClick={() => setShowLastTime(!showLastTime)}
+                >
+                  <IconHistory className="h-3 w-3" />
+                  <span>Last time ({lastTimeData.dateKey})</span>
+                  {showLastTime ? (
+                    <IconChevronUp className="ml-auto h-3 w-3" />
+                  ) : (
+                    <IconChevronDown className="ml-auto h-3 w-3" />
+                  )}
+                </button>
+                {showLastTime && (
+                  <div className="mt-2 rounded-md bg-muted/30 p-3 text-sm">
+                    <div className="space-y-1">
+                      {lastTimeData.sets.map((set, i) => (
+                        <div key={i} className="flex items-center gap-2 text-xs">
+                          <span className="text-muted-foreground w-4">#{i + 1}</span>
+                          <span
+                            className={`rounded px-1 py-0.5 text-xs ${
+                              set.setType === "warmup"
+                                ? "bg-yellow-500/20 text-yellow-600"
+                                : set.setType === "backoff"
+                                  ? "bg-blue-500/20 text-blue-600"
+                                  : "bg-green-500/20 text-green-600"
+                            }`}
+                          >
+                            {set.setType}
+                          </span>
+                          <span>
+                            {set.weight} lbs × {set.reps} reps
+                            {set.tul && ` • ${set.tul}s`}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    {lastTimeData.exerciseNotes && (
+                      <div className="mt-2 border-t border-muted pt-2">
+                        <span className="text-xs text-muted-foreground">Note: </span>
+                        <span className="text-xs italic">{lastTimeData.exerciseNotes}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
