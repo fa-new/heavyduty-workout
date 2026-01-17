@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -31,10 +31,18 @@ import {
   IconChevronDown,
   IconChevronUp,
   IconNotes,
+  IconPlayerPlay,
+  IconPlayerStop,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 
 type SetType = "warmup" | "working" | "backoff";
+
+type TimerState = {
+  exerciseId: Id<"exercises"> | null;
+  startTime: number | null;
+  elapsedSeconds: number;
+};
 
 export default function WorkoutSessionPage() {
   const params = useParams();
@@ -52,6 +60,55 @@ export default function WorkoutSessionPage() {
   const [showSessionNotes, setShowSessionNotes] = useState(false);
   const [sessionNotesInput, setSessionNotesInput] = useState("");
   const [difficultyInput, setDifficultyInput] = useState<number | undefined>();
+
+  // TUL Timer state - lifted to parent so only one timer runs at a time
+  const [timer, setTimer] = useState<TimerState>({
+    exerciseId: null,
+    startTime: null,
+    elapsedSeconds: 0,
+  });
+
+  // Update elapsed seconds every 100ms when timer is running
+  useEffect(() => {
+    if (!timer.startTime) return;
+
+    const interval = setInterval(() => {
+      setTimer((prev) => ({
+        ...prev,
+        elapsedSeconds: Math.floor((Date.now() - (prev.startTime ?? 0)) / 1000),
+      }));
+    }, 100);
+
+    return () => clearInterval(interval);
+  }, [timer.startTime]);
+
+  const startTimer = useCallback((exerciseId: Id<"exercises">) => {
+    setTimer({
+      exerciseId,
+      startTime: Date.now(),
+      elapsedSeconds: 0,
+    });
+  }, []);
+
+  const stopTimer = useCallback(() => {
+    const elapsed = timer.startTime
+      ? Math.floor((Date.now() - timer.startTime) / 1000)
+      : 0;
+    setTimer({
+      exerciseId: null,
+      startTime: null,
+      elapsedSeconds: 0,
+    });
+    return elapsed;
+  }, [timer.startTime]);
+
+  const resetTimer = useCallback(() => {
+    setTimer({
+      exerciseId: null,
+      startTime: null,
+      elapsedSeconds: 0,
+    });
+  }, []);
 
   if (session === undefined) {
     return (
@@ -168,6 +225,10 @@ export default function WorkoutSessionPage() {
             }
             onLogSet={logSet}
             onDeleteSet={deleteSet}
+            timerState={timer}
+            onStartTimer={startTimer}
+            onStopTimer={stopTimer}
+            onResetTimer={resetTimer}
           />
         ))}
       </div>
@@ -282,6 +343,10 @@ function ExerciseCard({
   onToggleExpand,
   onLogSet,
   onDeleteSet,
+  timerState,
+  onStartTimer,
+  onStopTimer,
+  onResetTimer,
 }: {
   exercise: ExerciseData;
   index: number;
@@ -298,6 +363,10 @@ function ExerciseCard({
     notes?: string;
   }) => Promise<Id<"setLogs">>;
   onDeleteSet: (args: { setId: Id<"setLogs"> }) => Promise<null>;
+  timerState: TimerState;
+  onStartTimer: (exerciseId: Id<"exercises">) => void;
+  onStopTimer: () => number;
+  onResetTimer: () => void;
 }) {
   const [weight, setWeight] = useState("");
   const [reps, setReps] = useState("");
@@ -310,6 +379,18 @@ function ExerciseCard({
   const [exerciseNotesInput, setExerciseNotesInput] = useState("");
 
   const updateExerciseNotes = useMutation(api.workoutSessions.updateExerciseNotes);
+
+  const isTimerRunning = timerState.exerciseId === exercise.exerciseId && timerState.startTime !== null;
+  const timerSeconds = isTimerRunning ? timerState.elapsedSeconds : 0;
+
+  const handleTimerToggle = () => {
+    if (isTimerRunning) {
+      const elapsed = onStopTimer();
+      setTul(elapsed.toString());
+    } else {
+      onStartTimer(exercise.exerciseId);
+    }
+  };
 
   const handleLogSet = async () => {
     const weightNum = parseFloat(weight);
@@ -340,6 +421,7 @@ function ExerciseCard({
       setTul("");
       setSetNotes("");
       setShowSetNotes(false);
+      onResetTimer();
       toast.success("Set logged");
     } catch (error) {
       toast.error("Failed to log set");
@@ -479,13 +561,33 @@ function ExerciseCard({
                 </div>
                 <div>
                   <Label className="text-xs">TUL (opt)</Label>
-                  <Input
-                    type="number"
-                    placeholder="sec"
-                    value={tul}
-                    onChange={(e) => setTul(e.target.value)}
-                    className="h-9"
-                  />
+                  <div className="flex gap-1">
+                    <Input
+                      type="number"
+                      placeholder={isTimerRunning ? `${timerSeconds}s` : "sec"}
+                      value={tul}
+                      onChange={(e) => setTul(e.target.value)}
+                      className="h-9 w-16"
+                    />
+                    <Button
+                      type="button"
+                      variant={isTimerRunning ? "destructive" : "outline"}
+                      size="icon"
+                      className="h-9 w-9 shrink-0"
+                      onClick={handleTimerToggle}
+                    >
+                      {isTimerRunning ? (
+                        <IconPlayerStop className="h-4 w-4" />
+                      ) : (
+                        <IconPlayerPlay className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+                  {isTimerRunning && (
+                    <p className="text-primary mt-1 text-xs font-medium tabular-nums">
+                      {timerSeconds}s
+                    </p>
+                  )}
                 </div>
                 <div>
                   <Label className="text-xs">Type</Label>

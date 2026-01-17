@@ -2,15 +2,13 @@
 
 ## Current Phase
 
-**Phase 05: Workout Logging** ✅ COMPLETE (with notes)
+**Phase 06: TUL Timer** ✅ COMPLETE
 
 ## Progress
 
 | Task | Status | Commit |
 |------|--------|--------|
-| Task 1: Workout Session Convex Functions | ✅ Done | feat: add workout session and set logging |
-| Task 2: Workout Logging UI | ✅ Done | feat: add workout logging page |
-| Task 2b: Notes Support | ✅ Done | feat: add notes logging (session, exercise, set) |
+| Task 1: Add TUL Timer | ✅ Done | feat: add TUL timer with start/stop |
 
 ## Completed Phases
 
@@ -18,20 +16,20 @@
 - Phase 02: Exercise Library CRUD ✅
 - Phase 03: Workout Templates ✅
 - Phase 04: Schedule Engine + Today Logic ✅
-- Phase 05: Workout Logging ✅
+- Phase 05: Workout Logging (with notes) ✅
+- Phase 06: TUL Timer ✅
 
 ## Decisions Log
 
 | Date | Decision | Rationale |
 |------|----------|-----------|
-| 2026-01-17 | Active/completed status on workoutLogs | Track in-progress vs finished sessions |
-| 2026-01-17 | setType (warmup/working/backoff) | Better than boolean isWarmup |
-| 2026-01-17 | Resume workout flow | Handle unfinished sessions gracefully |
-| 2026-01-17 | Complete workout = advanceSequence() | Single atomic completion action |
+| 2026-01-17 | Timer state lifted to parent | Only one timer can run at a time across exercises |
+| 2026-01-17 | Timer resets on set save | Clean state for next set |
+| 2026-01-17 | No persistence | Timer is ephemeral, page refresh clears it |
 
 ## Session Notes
 
-- Phase 05 complete: Full workout logging flow
-- Can start, log sets, delete sets, complete workouts
-- Sequence advances on completion
-- Git not available in PATH - commits pending
+- Phase 06 complete: TUL Timer with start/stop and auto-fill
+- Timer updates every 100ms for smooth display
+- Starting timer on one exercise stops timer on another
+- Git available via full path
