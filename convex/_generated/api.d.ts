@@ -9,6 +9,7 @@
  */
 
 import type * as exercises from "../exercises.js";
+import type * as history from "../history.js";
 import type * as http from "../http.js";
 import type * as lib_securityLogger from "../lib/securityLogger.js";
 import type * as paymentAttemptTypes from "../paymentAttemptTypes.js";
@@ -28,6 +29,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   exercises: typeof exercises;
+  history: typeof history;
   http: typeof http;
   "lib/securityLogger": typeof lib_securityLogger;
   paymentAttemptTypes: typeof paymentAttemptTypes;
